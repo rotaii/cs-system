@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>知识库管理 - 智能客服</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #f5f7fa; }
+        .container { max-width: 900px; margin: 0 auto; padding: 24px; }
+        h1 { font-size: 24px; margin-bottom: 24px; color: #333; }
+        .card { background: white; border-radius: 12px; padding: 24px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+        .card h2 { font-size: 16px; color: #555; margin-bottom: 16px; border-bottom: 2px solid #667eea; padding-bottom: 8px; }
+        textarea, input[type="text"] { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; }
+        textarea { min-height: 120px; resize: vertical; }
+        .btn { padding: 10px 24px; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 500; transition: all 0.2s; }
+        .btn-primary { background: #667eea; color: white; }
+        .btn-primary:hover { background: #5a6fd6; }
+        .btn-danger { background: #e74c3c; color: white; }
+        .btn-danger:hover { background: #c0392b; }
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; margin-bottom: 6px; font-size: 14px; color: #555; }
+        .faq-list { max-height: 400px; overflow-y: auto; }
+        .faq-item { padding: 12px; border: 1px solid #eee; border-radius: 8px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: start; }
+        .faq-item:hover { border-color: #667eea; }
+        .faq-item .content { flex: 1; }
+        .faq-item .question { font-weight: 600; color: #333; font-size: 14px; }
+        .faq-item .answer { color: #666; font-size: 13px; margin-top: 4px; }
+        .faq-item .category { display: inline-block; background: #eef; color: #667eea; padding: 2px 8px; border-radius: 10px; font-size: 11px; }
+        .stats { display: flex; gap: 20px; margin-bottom: 20px; }
+        .stat-card { background: white; border-radius: 12px; padding: 20px; flex: 1; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+        .stat-card .num { font-size: 32px; font-weight: 700; color: #667eea; }
+        .stat-card .label { font-size: 13px; color: #999; margin-top: 4px; }
+        .result { margin-top: 12px; padding: 12px; background: #f8f9fa; border-radius: 8px; font-size: 13px; white-space: pre-wrap; }
+        .search-result { padding: 10px; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 8px; }
+        .search-result .score { color: #667eea; font-weight: 600; }
+        #uploadArea { border: 2px dashed #ddd; padding: 40px; text-align: center; border-radius: 12px; cursor: pointer; transition: all 0.2s; }
+        #uploadArea:hover { border-color: #667eea; background: #f8f9ff; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📚 知识库管理</h1>
+
+        <!-- 统计卡片 -->
+        <div class="stats">
+            <div class="stat-card">
+                <div class="num" id="faqCount">-</div>
+                <div class="label">FAQ 数量</div>
+            </div>
+            <div class="stat-card">
+                <div class="num" id="statusDot" style="color:#2ecc71">●</div>
+                <div class="label">系统状态</div>
+            </div>
+        </div>
+
+        <!-- 添加 FAQ -->
+        <div class="card">
+            <h2>➕ 添加 FAQ</h2>
+            <div class="form-group">
+                <label>问题</label>
+                <input type="text" id="newQuestion" placeholder="用户可能会问的问题">
+            </div>
+            <div class="form-group">
+                <label>标准回答</label>
+                <textarea id="newAnswer" placeholder="标准回答内容"></textarea>
+            </div>
+            <div class="form-group">
+                <label>分类</label>
+                <input type="text" id="newCategory" placeholder="如：物流、售后、商品" value="通用">
+            </div>
+            <button class="btn btn-primary" onclick="addFAQ()">添加</button>
+            <div id="addResult" class="result" style="display:none"></div>
+        </div>
+
+        <!-- 批量导入 -->
+        <div class="card">
+            <h2>📋 批量导入 (JSON)</h2>
+            <div class="form-group">
+                <textarea id="batchJSON" placeholder='[
+  {"question": "发货时间", "answer": "下单后48小时内发货", "category": "物流"},
+  {"question": "退换货政策", "answer": "7天无理由退换", "category": "售后"}
+]'></textarea>
+            </div>
+            <button class="btn btn-primary" onclick="batchImport()">导入</button>
+            <div id="batchResult" class="result" style="display:none"></div>
+        </div>
+
+        <!-- 文件上传 -->
+        <div class="card">
+            <h2>📤 上传文件</h2>
+            <div id="uploadArea" onclick="document.getElementById('fileInput').click()">
+                <p>📁 点击上传 JSON / CSV 文件</p>
+                <p style="font-size:12px;color:#999;margin-top:8px">JSON: [{"question":"...","answer":"...","category":"..."}]</p>
+                <p style="font-size:12px;color:#999">CSV: question,answer,category</p>
+            </div>
+            <input type="file" id="fileInput" accept=".json,.csv" style="display:none" onchange="uploadFile(this)">
+        </div>
+
+        <!-- 搜索测试 -->
+        <div class="card">
+            <h2>🔍 检索测试</h2>
+            <div class="form-group">
+                <input type="text" id="searchQuery" placeholder="输入测试问题" onkeypress="if(event.key==='Enter')testSearch()">
+            </div>
+            <button class="btn btn-primary" onclick="testSearch()">搜索</button>
+            <div id="searchResults"></div>
+        </div>
+
+        <!-- FAQ 列表 -->
+        <div class="card">
+            <h2>📝 FAQ 列表</h2>
+            <button class="btn btn-primary" onclick="loadFAQList()" style="margin-bottom:12px">刷新</button>
+            <div class="faq-list" id="faqList">加载中...</div>
+        </div>
+    </div>
+
+    <script>
+        // 加载 FAQ 列表
+        async function loadFAQList() {
+            try {
+                const resp = await fetch('/api/knowledge/list');
+                const data = await resp.json();
+                document.getElementById('faqCount').textContent = data.count;
+                const listEl = document.getElementById('faqList');
+                if (data.items.length === 0) {
+                    listEl.innerHTML = '<p style="color:#999;text-align:center;padding:20px">暂无 FAQ，请添加</p>';
+                    return;
+                }
+                listEl.innerHTML = data.items.map(faq => `
+                    <div class="faq-item">
+                        <div class="content">
+                            <span class="category">${faq.category}</span>
+                            <div class="question">Q: ${faq.question}</div>
+                            <div class="answer">A: ${faq.answer}</div>
+                        </div>
+                        <button class="btn btn-danger" onclick="deleteFAQ('${faq.id}')" style="padding:6px 12px;font-size:12px">删除</button>
+                    </div>
+                `).join('');
+            } catch(e) {
+                console.error(e);
+            }
+        }
+
+        // 添加单条
+        async function addFAQ() {
+            const q = document.getElementById('newQuestion').value.trim();
+            const a = document.getElementById('newAnswer').value.trim();
+            const c = document.getElementById('newCategory').value.trim() || '通用';
+            if (!q || !a) return alert('请填写问题和回答');
+
+            const resp = await fetch('/api/knowledge/add', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({question: q, answer: a, category: c}),
+            });
+            const data = await resp.json();
+            showResult('addResult', `✅ 添加成功: ${data.faq.id}`);
+            document.getElementById('newQuestion').value = '';
+            document.getElementById('newAnswer').value = '';
+            loadFAQList();
+        }
+
+        // 批量导入
+        async function batchImport() {
+            const text = document.getElementById('batchJSON').value.trim();
+            try {
+                const items = JSON.parse(text);
+                const resp = await fetch('/api/knowledge/import', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({items}),
+                });
+                const data = await resp.json();
+                showResult('batchResult', `✅ ${data.message}`);
+                loadFAQList();
+            } catch(e) {
+                showResult('batchResult', `❌ 错误: ${e.message}`);
+            }
+        }
+
+        // 文件上传
+        async function uploadFile(input) {
+            const file = input.files[0];
+            if (!file) return;
+            const form = new FormData();
+            form.append('file', file);
+            const resp = await fetch('/api/knowledge/upload', {method:'POST', body: form});
+            const data = await resp.json();
+            alert(data.message || data.detail);
+            loadFAQList();
+        }
+
+        // 搜索测试
+        async function testSearch() {
+            const query = document.getElementById('searchQuery').value.trim();
+            if (!query) return;
+            const resp = await fetch('/api/knowledge/search', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({query, top_k: 5}),
+            });
+            const data = await resp.json();
+            const el = document.getElementById('searchResults');
+            if (data.results.length === 0) {
+                el.innerHTML = '<div class="result">未找到匹配结果</div>';
+                return;
+            }
+            el.innerHTML = data.results.map(r => `
+                <div class="search-result">
+                    <span class="score">相似度: ${r.score.toFixed(3)}</span>
+                    <div><strong>Q:</strong> ${r.question}</div>
+                    <div><strong>A:</strong> ${r.answer}</div>
+                </div>
+            `).join('');
+        }
+
+        // 删除
+        async function deleteFAQ(id) {
+            if (!confirm('确定删除？')) return;
+            await fetch(`/api/knowledge/delete/${id}`, {method:'DELETE'});
+            loadFAQList();
+        }
+
+        function showResult(elId, msg) {
+            const el = document.getElementById(elId);
+            el.style.display = 'block';
+            el.textContent = msg;
+            setTimeout(() => el.style.display = 'none', 3000);
+        }
+
+        // 初始化
+        loadFAQList();
+    </script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能客服</title>
+    <link rel="stylesheet" href="/static/css/chat.css">
+</head>
+<body>
+    <div class="chat-container">
+        <!-- 头部 -->
+        <div class="chat-header">
+            <div class="header-info">
+                <div class="avatar">🤖</div>
+                <div>
+                    <div class="title">智能客服</div>
+                    <div class="status">在线 · 随时为您服务</div>
+                </div>
+            </div>
+            <button class="btn-end" onclick="endSession()" title="结束会话">✕</button>
+        </div>
+
+        <!-- 消息区域 -->
+        <div class="chat-messages" id="messages">
+            <div class="message bot">
+                <div class="message-content">
+                    您好！👋 我是智能客服助手，有什么可以帮您的吗？
+                </div>
+                <div class="message-time">刚刚</div>
+            </div>
+        </div>
+
+        <!-- 快捷入口 -->
+        <div class="quick-actions" id="quickActions">
+            <button onclick="quickSend('发货时间是多久？')">📦 发货时间</button>
+            <button onclick="quickSend('如何申请退换货？')">🔄 退换货</button>
+            <button onclick="quickSend('物流查询')">🚚 查物流</button>
+            <button onclick="quickSend('有什么优惠活动？')">🎁 优惠活动</button>
+        </div>
+
+        <!-- 输入区域 -->
+        <div class="chat-input">
+            <input type="text" id="msgInput" placeholder="输入您的问题..."
+                   onkeypress="if(event.key==='Enter')sendMessage()">
+            <button onclick="sendMessage()" id="sendBtn">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="white">
+                    <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <script src="/static/js/chat.js"></script>
+</body>
+</html>

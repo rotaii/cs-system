@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+*.egg
+venv/
+.venv/
+
+# 环境配置（包含 API Key，不要上传）
+.env
+
+# 日志
+logs/
+*.log
+
+# 知识库索引（运行时生成）
+knowledge/faiss_index.npy
+knowledge/documents.json
+knowledge/vocab.json
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# 系统
+.DS_Store
+Thumbs.db
